@@ -22,6 +22,7 @@ import { cheatTip } from '@/utils/tools'
 import * as networkLyric from '@/core/networkLyric'
 import { searchLog, playerLog } from '@/utils/log'
 import { fixCorruptedSourceFields } from '@/config/migrate'
+import { windowSizeTools } from '@/utils/windowSizeTools'
 
 let isFirstPush = true
 let webdavStarted = false
@@ -95,7 +96,10 @@ export default async () => {
     },
   })
 
-  setStatusbarHeight(StatusBar.currentHeight ?? 0)
+  // windowSizeTools.init() 已在引导阶段完成原生窗口归一化；投屏窗口不含手机状态栏，
+  // 若此处再无条件写回 StatusBar.currentHeight（车机直开约 36dp），会把归零结果覆盖，
+  // 导致侧栏顶部多出留白、少显示一个图标。
+  setStatusbarHeight(windowSizeTools.isNativeMismatch() ? 0 : (StatusBar.currentHeight ?? 0))
   bootLog('Statusbar height restored.')
 
   await initTheme(setting)
