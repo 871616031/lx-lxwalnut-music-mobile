@@ -2,7 +2,7 @@ import { memo, useCallback, useRef, useEffect } from 'react'
 import { type LayoutChangeEvent, StyleSheet, View, StatusBar, Dimensions } from 'react-native'
 import commonState from '@/store/common/state'
 import { setStatusbarHeight } from '@/core/common'
-import { windowSizeTools, HORIZONTAL_RATIO } from '@/utils/windowSizeTools'
+import { windowSizeTools } from '@/utils/windowSizeTools'
 
 const getStatusbarHeight = () => StatusBar.currentHeight ?? 0
 
@@ -28,30 +28,25 @@ export default memo(
           windowSizeTools.setWindowSize(layout.width, layout.height)
         }
 
+        const height = windowSizeTools.isNativeMismatch() ? 0 : getStatusbarHeight()
+        const actualHeight = commonState.statusbarHeight
+        currentHeightRef.current = height
+        // 始终以实际 state 为准纠偏，避免其他初始化路径写回手机状态栏高度后 ref 误判为已同步
+        if (actualHeight != height) {
+          setStatusbarHeight(height)
+        }
+
         const layoutChanged = Math.abs(layout.height - layoutHeightRef.current) >= 1
         if (!dimensionsChangedRef.current && !layoutChanged) return
         layoutHeightRef.current = layout.height
-
         dimensionsChangedRef.current = false
-        const height = getStatusbarHeight()
-
-        if (currentHeightRef.current != height) {
-          currentHeightRef.current = height
-          setStatusbarHeight(height)
-        }
       },
       []
     )
     useEffect(() => {
+      // 尺寸同步统一由 windowSizeTools 的原生归一化监听处理，此处仅标记状态栏待复核
       const subscription = Dimensions.addEventListener('change', () => {
         dimensionsChangedRef.current = true
-        const screen = Dimensions.get('screen')
-        const current = windowSizeTools.getSize()
-        if (!screen.width || !screen.height || !current.width || !current.height) return
-        const wasHorizontal = current.width / current.height > HORIZONTAL_RATIO
-        const nowHorizontal = screen.width / screen.height > HORIZONTAL_RATIO
-        if (wasHorizontal === nowHorizontal) return
-        windowSizeTools.setWindowSize(screen.width, screen.height)
       })
 
       return () => {
